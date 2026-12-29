@@ -64,8 +64,17 @@ extension there does not touch the host's dconf, and enables it through
 `gnome-extensions` on the nested bus. By default it leaves the nested
 window open (Ctrl-C to quit); with `--quick` it kills the shell after a
 few seconds and fails if the log contains JS errors from this extension.
-See the [GJS debugging guide](https://gjs.guide/extensions/development/debugging.html)
-for `SHELL_DEBUG` and Looking Glass.
+
+The nested window is an ordinary window on the host desktop, so it can
+open behind other windows — raise it (Alt-Tab) if you don't see it. To
+inspect the panel/dialog live, open **Looking Glass** inside the nested
+window (`Alt+F2` → `lg`): its Actors page shows the panel tree, and the
+Evaluator can query `Main.panel.statusArea`. See the [GJS debugging
+guide](https://gjs.guide/extensions/development/debugging.html) for
+`SHELL_DEBUG`, `G_MESSAGES_DEBUG`, and Looking Glass. The extension
+targets GNOME Shell 51 only (see the
+[Shell 51 porting notes](https://gjs.guide/extensions/upgrading/gnome-shell-51.html)
+— e.g. `St.BoxLayout` uses `orientation`, not the removed `vertical`).
 
 Unit tests for the pure date/format/parsing logic (no shell needed):
 

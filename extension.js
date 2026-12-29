@@ -70,7 +70,7 @@ class UsageDialog extends ModalDialog.ModalDialog {
         const settings = ext._settings;
 
         const root = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-dialog-root',
         });
         layout.add_child(root);
@@ -135,7 +135,7 @@ class UsageDialog extends ModalDialog.ModalDialog {
 
         for (const day of days) {
             const column = new St.BoxLayout({
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 style_class: 'av-column',
             });
             chart.add_child(column);
@@ -148,7 +148,7 @@ class UsageDialog extends ModalDialog.ModalDialog {
             }));
 
             const plot = new St.BoxLayout({
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 style_class: isToday ? 'av-plot av-plot-today' : 'av-plot',
                 width: BAR_WIDTH,
                 height: PLOT_HEIGHT,
@@ -210,7 +210,7 @@ class UsageDialog extends ModalDialog.ModalDialog {
     _buildTable(days, settings) {
         const showCost = settings.get_boolean('show-cost');
         const table = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-table',
         });
 
