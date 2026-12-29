@@ -238,36 +238,43 @@ class TokenIndicator extends PanelMenu.Button {
 
     _buildLegend(days) {
         const ranked = rankModels(days);
-        // Two entries per row, each in an equal-width slot (x_expand)
-        // left-aligned within it, so every swatch starts at the same
-        // column boundary regardless of label length. (This build's
-        // St exposes no GridLayout/Table.)
+        const buildItem = model => {
+            const item = new St.BoxLayout({style_class: 'av-legend-item'});
+            item.add_child(new St.Widget({
+                style: `background-color: ${model.color};`,
+                width: 12,
+                height: 12,
+            }));
+            item.add_child(new St.Label({
+                text: model.name,
+                style_class: 'av-legend-label',
+            }));
+            return item;
+        };
+        const items = ranked.map(buildItem);
+        // Fixed column widths (widest entry per column), cells
+        // left-aligned, table centered as a block — the St analogue
+        // of an HTML table with `margin: 0 auto`. (This build's St
+        // exposes no GridLayout/Table.)
+        const colWidths = [0, 0];
+        items.forEach((item, i) => {
+            colWidths[i % 2] = Math.max(colWidths[i % 2], item.get_preferred_width(-1)[1]);
+        });
+        items.forEach((item, i) => { item.width = colWidths[i % 2]; });
+        const tableWidth = colWidths[0] + 16 + colWidths[1];
         const legend = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-legend',
             x_expand: true,
         });
-        for (let i = 0; i < ranked.length; i += 2) {
+        for (let i = 0; i < items.length; i += 2) {
             const row = new St.BoxLayout({
                 style_class: 'av-legend-row',
-                x_expand: true,
+                width: tableWidth,
+                xAlign: Clutter.ActorAlign.CENTER,
             });
-            for (const model of ranked.slice(i, i + 2)) {
-                const item = new St.BoxLayout({
-                    style_class: 'av-legend-item',
-                    x_expand: true,
-                });
-                item.add_child(new St.Widget({
-                    style: `background-color: ${model.color};`,
-                    width: 12,
-                    height: 12,
-                }));
-                item.add_child(new St.Label({
-                    text: model.name,
-                    style_class: 'av-legend-label',
-                }));
+            for (const item of items.slice(i, i + 2))
                 row.add_child(item);
-            }
             legend.add_child(row);
         }
         return legend;
