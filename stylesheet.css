@@ -1,0 +1,101 @@
+/* Panel indicator */
+.av-panel {
+    padding: 0 4px;
+    spacing: 4px;
+}
+.av-panel-icon {
+    icon-size: 16px;
+}
+.av-panel-label {
+    font-feature-settings: "tnum";
+}
+
+/* Modal dialog */
+.av-dialog-root {
+    padding: 8px 12px 4px;
+    spacing: 10px;
+}
+.av-dialog-title {
+    font-size: 1.2em;
+    font-weight: bold;
+}
+.av-dialog-subtitle {
+    font-size: 1.05em;
+    font-feature-settings: "tnum";
+}
+.av-dialog-error {
+    font-weight: bold;
+}
+.av-dialog-error-detail {
+    opacity: 0.75;
+}
+.av-dialog-footer {
+    opacity: 0.7;
+    font-size: 0.9em;
+}
+
+/* Stacked bars. Segment colors are Adwaita-ish and distinct enough to
+   tell input/output/cache apart at a glance. */
+.av-chart {
+    spacing: 20px;
+    padding: 6px 0 2px;
+}
+.av-column {
+    spacing: 4px;
+}
+.av-bar-value {
+    font-weight: bold;
+    font-feature-settings: "tnum";
+}
+.av-date-label {
+    font-size: 0.9em;
+    opacity: 0.85;
+}
+.av-today {
+    font-weight: bold;
+}
+.av-plot {
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 4px;
+}
+.av-plot-today {
+    border: 1px solid rgba(128, 128, 128, 0.8);
+}
+.av-plot-empty {
+    background-color: rgba(128, 128, 128, 0.12);
+}
+.av-seg-input { background-color: #4da3ff; }
+.av-seg-output { background-color: #7ee787; }
+.av-seg-cache-creation { background-color: #d2a8ff; }
+.av-seg-cache-read { background-color: #ffa657; }
+
+/* Legend */
+.av-legend {
+    spacing: 16px;
+}
+.av-legend-item {
+    spacing: 5px;
+}
+.av-legend-label {
+    font-size: 0.9em;
+}
+
+/* Per-day table */
+.av-table {
+    spacing: 2px;
+}
+.av-table-header {
+    font-weight: bold;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.4);
+    padding-bottom: 4px;
+    margin-bottom: 2px;
+}
+.av-table-row {
+    padding: 1px 0;
+}
+.av-today-row {
+    font-weight: bold;
+}
+.av-num {
+    font-feature-settings: "tnum";
+}

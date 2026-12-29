@@ -1,0 +1,84 @@
+# AgentsView Tokens
+
+A GNOME Shell 51 extension that shows today's token usage — as measured by
+[AgentsView](https://github.com/) (`agentsview report usage daily`) — in the
+top bar. Clicking the indicator opens a modal with a stacked-bar graph of the
+past seven days and a per-day breakdown table.
+
+The closest installed parallel is the *Claude Code Usage Monitor* extension;
+this one follows its idioms (a `PanelMenu.Button` indicator placed with
+`Main.panel.addToStatusArea`, `GLib.timeout_add_seconds` polling, and
+`connectObject`/`disconnectObject` settings wiring), but reads AgentsView
+instead of Claude credentials and uses a `ModalDialog` instead of a popup
+menu.
+
+## What "tokens" means
+
+`agentsview report usage daily --json` reports, per day, `inputTokens`,
+`outputTokens`, `cacheCreationTokens` and `cacheReadTokens`. The panel
+shows their sum (cache tokens included by default; the *Count cache
+tokens* preference switches to input + output only). The modal stacks all
+four components so the composition is visible, and shows the estimated
+cost per day when *Show cost* is on.
+
+## Usage
+
+```sh
+./install.sh           # copy into ~/.local/share/gnome-shell/extensions/
+./install.sh --enable  # also enable in the live shell
+```
+
+The live shell only discovers a *newly* installed extension after a
+restart/login, so the first time you will need to log out and back in
+(or test in a nested shell, below). After that, updates via `install.sh`
+and `gnome-extensions enable` take effect without a restart.
+
+Preferences: refresh interval (default 60 s), cache counting, cost display,
+panel position, and the `agentsview` command path.
+
+Each refresh runs one query:
+
+```sh
+agentsview report usage daily --since <today-6> --until <today> --no-sync --json
+```
+
+`--no-sync` is the default because the AgentsView daemon watches agent
+sources, so the archive is already fresh; the *Sync before refresh*
+preference drops the flag if you want an explicit sync first.
+
+## Developing / testing without restarting GNOME
+
+Extensions are loaded into the shell process, so new code normally needs a
+new shell process. On Wayland that means logging out — unless you use a
+**nested shell**, which runs a second `gnome-shell` inside a window:
+
+```sh
+./scripts/test-nested.sh            # install, launch nested, enable, scan log
+./scripts/test-nested.sh --keep-open  # leave it open to click around
+```
+
+The script starts a private D-Bus session, runs
+`gnome-shell --devkit --wayland` (GNOME 49+; `--nested` on older versions),
+points `XDG_CONFIG_HOME` at a throwaway directory so enabling the
+extension there does not touch the host's dconf, enables it through
+`gnome-extensions` on the nested bus, and fails if the log contains JS
+errors. See the [GJS debugging guide](https://gjs.guide/extensions/development/debugging.html)
+for `SHELL_DEBUG` and Looking Glass.
+
+Unit tests for the pure date/format/parsing logic (no shell needed):
+
+```sh
+node --test tests/usage.test.mjs
+```
+
+## Layout
+
+| File | Purpose |
+|---|---|
+| `extension.js` | Panel indicator, modal dialog, AgentsView polling |
+| `usage.js` | Pure helpers: dates, totals, formatting, JSON parsing |
+| `prefs.js` | Adw preferences window |
+| `stylesheet.css` | Panel, bar colors, dialog and table styles |
+| `schemas/` | GSettings schema |
+| `scripts/test-nested.sh` | Nested-shell smoke test |
+| `tests/usage.test.mjs` | Node tests for `usage.js` |
