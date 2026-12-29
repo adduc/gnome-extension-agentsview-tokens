@@ -238,10 +238,10 @@ class TokenIndicator extends PanelMenu.Button {
 
     _buildLegend(days) {
         const ranked = rankModels(days);
-        // Two entries per row, each in an equal-width slot (x_expand
-        // + centered) so entries line up in columns across rows
-        // instead of each row being centered independently. (This
-        // build's St exposes no GridLayout/Table.)
+        // Two entries per row, each in an equal-width slot (x_expand)
+        // left-aligned within it, so every swatch starts at the same
+        // column boundary regardless of label length. (This build's
+        // St exposes no GridLayout/Table.)
         const legend = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-legend',
@@ -256,7 +256,6 @@ class TokenIndicator extends PanelMenu.Button {
                 const item = new St.BoxLayout({
                     style_class: 'av-legend-item',
                     x_expand: true,
-                    xAlign: Clutter.ActorAlign.CENTER,
                 });
                 item.add_child(new St.Widget({
                     style: `background-color: ${model.color};`,
