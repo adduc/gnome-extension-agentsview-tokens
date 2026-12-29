@@ -63,7 +63,8 @@
 .av-plot-empty {
     background-color: rgba(128, 128, 128, 0.12);
 }
-/* Legend: two entries per row, swatches use inline colors. */
+/* Legend: two entries per row in equal-width slots, swatches use
+   inline colors. */
 .av-legend {
     spacing: 4px;
 }

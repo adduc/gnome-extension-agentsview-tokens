@@ -238,20 +238,26 @@ class TokenIndicator extends PanelMenu.Button {
 
     _buildLegend(days) {
         const ranked = rankModels(days);
+        // Two entries per row, each in an equal-width slot (x_expand
+        // + centered) so entries line up in columns across rows
+        // instead of each row being centered independently. (This
+        // build's St exposes no GridLayout/Table.)
         const legend = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-legend',
-            xAlign: Clutter.ActorAlign.CENTER,
+            x_expand: true,
         });
-        // Two entries per row: model names are long enough that a single
-        // row would overflow the popup.
         for (let i = 0; i < ranked.length; i += 2) {
             const row = new St.BoxLayout({
                 style_class: 'av-legend-row',
-                xAlign: Clutter.ActorAlign.CENTER,
+                x_expand: true,
             });
             for (const model of ranked.slice(i, i + 2)) {
-                const item = new St.BoxLayout({style_class: 'av-legend-item'});
+                const item = new St.BoxLayout({
+                    style_class: 'av-legend-item',
+                    x_expand: true,
+                    xAlign: Clutter.ActorAlign.CENTER,
+                });
                 item.add_child(new St.Widget({
                     style: `background-color: ${model.color};`,
                     width: 12,
