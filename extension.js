@@ -113,11 +113,15 @@ class TokenIndicator extends PanelMenu.Button {
             x_expand: true,
         }));
         // St.Button has no `tooltip` property in this build; the
-        // refresh icon is self-evident, so no tooltip.
-        const refreshButton = new St.Button({
+        // refresh icon is self-evident, so no tooltip. It also has
+        // no icon-size control (neither the property nor the CSS
+        // reaches its internal icon), so use an explicit St.Icon
+        // child sized to match the 1.2em title.
+        const refreshButton = new St.Button({style_class: 'av-refresh-btn'});
+        refreshButton.add_child(new St.Icon({
             icon_name: 'view-refresh-symbolic',
-            style_class: 'av-refresh-btn',
-        });
+            icon_size: 18,
+        }));
         refreshButton.connect('clicked', () => this._extension._refresh());
         header.add_child(refreshButton);
         root.add_child(header);
