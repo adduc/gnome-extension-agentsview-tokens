@@ -70,7 +70,7 @@ gnome-extensions show "$UUID" || true
 
 if [ "$KEEP_OPEN" -eq 1 ]; then
     echo "Nested shell is open (pid $SHELL_PID) — look for the new desktop window."
-    echo "Click the token indicator in its top bar to try the modal. Ctrl-C to quit."
+    echo "Click the token indicator in its top bar to try the popup. Ctrl-C to quit."
     wait "$SHELL_PID" || true
     exit 0
 fi

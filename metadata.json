@@ -1,6 +1,6 @@
 {
   "name": "AgentsView Tokens",
-  "description": "Shows today's token usage from AgentsView in the top bar. Click to open a modal graph of the past seven days.",
+  "description": "Shows today's token usage from AgentsView in the top bar. Click to open a popup graph of the past seven days.",
   "uuid": "agentsview-tokens@local",
   "settings-schema": "org.gnome.shell.extensions.agentsview-tokens",
   "shell-version": [

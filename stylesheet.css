@@ -10,26 +10,26 @@
     font-feature-settings: "tnum";
 }
 
-/* Modal dialog */
-.av-dialog-root {
-    padding: 8px 12px 4px;
+/* Popup body (PopupBaseMenuItem content) */
+.av-popup {
+    padding: 6px 8px;
     spacing: 10px;
 }
-.av-dialog-title {
+.av-popup-title {
     font-size: 1.2em;
     font-weight: bold;
 }
-.av-dialog-subtitle {
+.av-popup-subtitle {
     font-size: 1.05em;
     font-feature-settings: "tnum";
 }
-.av-dialog-error {
+.av-popup-error {
     font-weight: bold;
 }
-.av-dialog-error-detail {
+.av-popup-error-detail {
     opacity: 0.75;
 }
-.av-dialog-footer {
+.av-popup-footer {
     opacity: 0.7;
     font-size: 0.9em;
 }

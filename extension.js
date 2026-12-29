@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AgentsView Tokens — panel indicator showing today's token usage as
-// measured by `agentsview report usage daily`, with a modal stacked-bar
+// measured by `agentsview report usage daily`, with a popup stacked-bar
 // graph of the past seven days on click.
 //
 // Data: one subprocess call per refresh,
@@ -17,8 +17,8 @@ import St from 'gi://St';
 
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {
     SEGMENTS,
@@ -38,58 +38,95 @@ const DAYS = 7;
 const PLOT_HEIGHT = 160;
 const BAR_WIDTH = 40;
 
-class UsageDialog extends ModalDialog.ModalDialog {
+class TokenIndicator extends PanelMenu.Button {
     static {
         GObject.registerClass(this);
     }
 
     constructor(extension) {
-        super({
-            destroyOnClose: true,
-            styleClass: 'av-dialog',
-        });
+        // Menu enabled: a click opens the popup anchored to the indicator.
+        // (Third argument is dontCreateMenu in Shell 51.)
+        super(0.5, _('AgentsView Tokens'), false);
         this._extension = extension;
-        this._rebuild();
-        this.addButton({
-            label: _('Close'),
-            default: true,
-            key: Clutter.KEY_Escape,
-            action: () => this.close(),
+        this._settings = extension._settings;
+
+        this._box = new St.BoxLayout({style_class: 'av-panel'});
+        this.add_child(this._box);
+
+        this._icon = new St.Icon({
+            icon_name: 'chart-bar-symbolic',
+            style_class: 'av-panel-icon',
+            yAlign: Clutter.ActorAlign.CENTER,
+        });
+        this._box.add_child(this._icon);
+
+        this._label = new St.Label({
+            text: '…',
+            yAlign: Clutter.ActorAlign.CENTER,
+            style_class: 'av-panel-label',
+        });
+        this._box.add_child(this._label);
+
+        // One non-reactive menu item holds the whole popup body; its
+        // content is rebuilt on open and whenever fresh data lands.
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        this._popupRoot = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'av-popup',
+            x_expand: true,
+        });
+        item.add_child(this._popupRoot);
+        this.menu.addMenuItem(item);
+
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (!open)
+                return;
+            this._rebuild();
+            this._extension._refresh();
         });
     }
 
+    _applyToday() {
+        const ext = this._extension;
+        const today = ext._days?.at(-1);
+        if (!today) {
+            this._label.text = ext._error ? '—' : '…';
+            this.tooltip_text = ext._error
+                ? _('AgentsView Tokens: could not load usage data')
+                : _('AgentsView Tokens: loading…');
+            return;
+        }
+        this._label.text = formatCompact(today.total);
+        const cost = this._settings.get_boolean('show-cost')
+            ? ` (${formatCost(today.costMicrodollars)})`
+            : '';
+        this.tooltip_text = _(`Today: ${formatCount(today.total)} tokens${cost} — click for the last 7 days`);
+    }
+
     _rebuild() {
-        // ModalDialog owns contentLayout; clear and refill it on each
-        // refresh so an open dialog follows new data.
-        const layout = this.contentLayout;
-        for (const child of [...layout.get_children()])
-            layout.remove_child(child);
+        const root = this._popupRoot;
+        for (const child of [...root.get_children()])
+            root.remove_child(child);
 
         const ext = this._extension;
         const days = ext._days;
         const settings = ext._settings;
 
-        const root = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
-            style_class: 'av-dialog-root',
-        });
-        layout.add_child(root);
-
         root.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
-            style_class: 'av-dialog-title',
+            style_class: 'av-popup-title',
             xAlign: Clutter.ActorAlign.CENTER,
         }));
 
         if (ext._error && !days) {
             root.add_child(new St.Label({
                 text: _('Could not load usage data.'),
-                style_class: 'av-dialog-error',
+                style_class: 'av-popup-error',
                 xAlign: Clutter.ActorAlign.CENTER,
             }));
             root.add_child(new St.Label({
                 text: ext._error,
-                style_class: 'av-dialog-error-detail',
+                style_class: 'av-popup-error-detail',
                 xAlign: Clutter.ActorAlign.CENTER,
             }));
             return;
@@ -102,7 +139,7 @@ class UsageDialog extends ModalDialog.ModalDialog {
                 : '';
             root.add_child(new St.Label({
                 text: _(`${longDateLabel(today.date)}: ${formatCount(today.total)} tokens${cost}`),
-                style_class: 'av-dialog-subtitle',
+                style_class: 'av-popup-subtitle',
                 xAlign: Clutter.ActorAlign.CENTER,
             }));
         }
@@ -117,12 +154,11 @@ class UsageDialog extends ModalDialog.ModalDialog {
             ? new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})
             : '—';
         const footer = _(`Updated ${updated} · Source: agentsview report usage daily`);
-        const footerLabel = new St.Label({
+        root.add_child(new St.Label({
             text: ext._error ? `${footer} · Last refresh failed` : footer,
-            style_class: 'av-dialog-footer',
+            style_class: 'av-popup-footer',
             xAlign: Clutter.ActorAlign.CENTER,
-        });
-        root.add_child(footerLabel);
+        }));
     }
 
     _buildChart(days, settings) {
@@ -263,61 +299,6 @@ class UsageDialog extends ModalDialog.ModalDialog {
     }
 }
 
-class TokenIndicator extends PanelMenu.Button {
-    static {
-        GObject.registerClass(this);
-    }
-
-    constructor(extension) {
-        // No popup menu: a click opens the modal dialog instead.
-        super(0.5, _('AgentsView Tokens'), false);
-        this._extension = extension;
-        this._settings = extension._settings;
-
-        this._box = new St.BoxLayout({style_class: 'av-panel'});
-        this.add_child(this._box);
-
-        this._icon = new St.Icon({
-            icon_name: 'chart-bar-symbolic',
-            style_class: 'av-panel-icon',
-            yAlign: Clutter.ActorAlign.CENTER,
-        });
-        this._box.add_child(this._icon);
-
-        this._label = new St.Label({
-            text: '…',
-            yAlign: Clutter.ActorAlign.CENTER,
-            style_class: 'av-panel-label',
-        });
-        this._box.add_child(this._label);
-    }
-
-    vfunc_button_press_event(event) {
-        if (event.get_button() === 1) {
-            this._extension._openDialog();
-            return Clutter.EVENT_STOP;
-        }
-        return super.vfunc_button_press_event(event);
-    }
-
-    _applyToday() {
-        const ext = this._extension;
-        const today = ext._days?.at(-1);
-        if (!today) {
-            this._label.text = ext._error ? '—' : '…';
-            this.tooltip_text = ext._error
-                ? _('AgentsView Tokens: could not load usage data')
-                : _('AgentsView Tokens: loading…');
-            return;
-        }
-        this._label.text = formatCompact(today.total);
-        const cost = this._settings.get_boolean('show-cost')
-            ? ` (${formatCost(today.costMicrodollars)})`
-            : '';
-        this.tooltip_text = _(`Today: ${formatCount(today.total)} tokens${cost} — click for the last 7 days`);
-    }
-}
-
 export default class AgentsViewTokensExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -326,7 +307,6 @@ export default class AgentsViewTokensExtension extends Extension {
         this._error = null;
         this._fetching = false;
         this._timer = null;
-        this._dialog = null;
         this._cancellable = new Gio.Cancellable();
 
         this._indicator = new TokenIndicator(this);
@@ -351,8 +331,6 @@ export default class AgentsViewTokensExtension extends Extension {
         }
         this._cancellable?.cancel();
         this._cancellable = null;
-        this._dialog?.destroy();
-        this._dialog = null;
         this._settings?.disconnectObject(this);
         this._settings = null;
         this._indicator?.destroy();
@@ -392,23 +370,8 @@ export default class AgentsViewTokensExtension extends Extension {
                 lastNDates(DAYS),
                 this._settings.get_boolean('include-cache'));
         this._indicator?._applyToday();
-        if (this._dialog)
-            this._dialog._rebuild();
-    }
-
-    _openDialog() {
-        // Refresh in the background so the dialog can show last-known data
-        // immediately and update when the fetch lands.
-        this._refresh();
-        if (this._dialog) {
-            this._dialog._rebuild();
-            return;
-        }
-        this._dialog = new UsageDialog(this);
-        this._dialog.connect('destroy', () => {
-            this._dialog = null;
-        });
-        this._dialog.open();
+        if (this._indicator?.menu.isOpen)
+            this._indicator._rebuild();
     }
 
     _refresh() {
@@ -441,8 +404,8 @@ export default class AgentsViewTokensExtension extends Extension {
                 if (!proc.get_successful()) {
                     this._error = (stderr || '').trim().split('\n').at(-1) || 'agentsview exited non-zero';
                     this._indicator?._applyToday();
-                    if (this._dialog)
-                        this._dialog._rebuild();
+                    if (this._indicator?.menu.isOpen)
+                        this._indicator._rebuild();
                     return;
                 }
                 this._lastReport = parseDailyReport(stdout);
@@ -457,8 +420,8 @@ export default class AgentsViewTokensExtension extends Extension {
                 this._error = e.message;
             }
             this._indicator?._applyToday();
-            if (this._dialog)
-                this._dialog._rebuild();
+            if (this._indicator?.menu.isOpen)
+                this._indicator._rebuild();
         });
     }
 }

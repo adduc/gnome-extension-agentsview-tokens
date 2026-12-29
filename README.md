@@ -2,14 +2,14 @@
 
 A GNOME Shell 51 extension that shows today's token usage — as measured by
 [AgentsView](https://github.com/) (`agentsview report usage daily`) — in the
-top bar. Clicking the indicator opens a modal with a stacked-bar graph of the
+top bar. Clicking the indicator opens a popup next to the icon with a stacked-bar graph of the
 past seven days and a per-day breakdown table.
 
 The closest installed parallel is the *Claude Code Usage Monitor* extension;
 this one follows its idioms (a `PanelMenu.Button` indicator placed with
 `Main.panel.addToStatusArea`, `GLib.timeout_add_seconds` polling, and
 `connectObject`/`disconnectObject` settings wiring), but reads AgentsView
-instead of Claude credentials and uses a `ModalDialog` instead of a popup
+instead of Claude credentials and uses a `PopupMenu` anchored to the indicator
 menu.
 
 ## What "tokens" means
@@ -17,7 +17,7 @@ menu.
 `agentsview report usage daily --json` reports, per day, `inputTokens`,
 `outputTokens`, `cacheCreationTokens` and `cacheReadTokens`. The panel
 shows their sum (cache tokens included by default; the *Count cache
-tokens* preference switches to input + output only). The modal stacks all
+tokens* preference switches to input + output only). The popup stacks all
 four components so the composition is visible, and shows the estimated
 cost per day when *Show cost* is on.
 
@@ -86,7 +86,7 @@ node --test tests/usage.test.mjs
 
 | File | Purpose |
 |---|---|
-| `extension.js` | Panel indicator, modal dialog, AgentsView polling |
+| `extension.js` | Panel indicator, popup chart, AgentsView polling |
 | `usage.js` | Pure helpers: dates, totals, formatting, JSON parsing |
 | `prefs.js` | Adw preferences window |
 | `stylesheet.css` | Panel, bar colors, dialog and table styles |
