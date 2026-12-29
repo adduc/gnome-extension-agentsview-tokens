@@ -72,12 +72,60 @@ class TokenIndicator extends PanelMenu.Button {
         item.add_child(this._popupRoot);
         this.menu.addMenuItem(item);
 
+        // Floating "Updated ..." tooltip for the refresh button,
+        // added to Main.uiGroup so it overlays the popup instead of
+        // taking layout space in the header (which would shift the
+        // title). St has no tooltip support in this build.
+        this._updatedTooltip = new St.Label({
+            style_class: 'av-updated-tooltip',
+            visible: false,
+        });
+        Main.uiGroup.add_child(this._updatedTooltip);
+        this._hoverCount = 0;
+
         this.menu.connect('open-state-changed', (_menu, open) => {
-            if (!open)
+            if (!open) {
+                this._hoverCount = 0;
+                this._updatedTooltip.hide();
                 return;
+            }
             this._rebuild();
             this._extension._refresh();
         });
+    }
+
+    destroy() {
+        this._hoverCount = 0;
+        this._updatedTooltip?.destroy();
+        super.destroy();
+    }
+
+    _showUpdatedTooltip() {
+        if (++this._hoverCount > 1)
+            return;
+        const ext = this._extension;
+        this._updatedTooltip.text = ext._lastUpdated
+            ? _(`Updated ${new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})}`)
+            : _('Not yet updated');
+        const button = this._refreshButton;
+        if (!button || !button.mapped)
+            return;
+        const [bx, by] = button.get_transformed_position();
+        const box = button.get_allocation_box();
+        const tw = this._updatedTooltip.get_preferred_width(-1)[1];
+        const th = this._updatedTooltip.get_preferred_height(-1)[1];
+        let ty = by - th - 4;
+        if (ty < 0)
+            ty = by + (box.y2 - box.y1) + 4;
+        this._updatedTooltip.set_position(
+            Math.round(bx + ((box.x2 - box.x1) - tw) / 2), Math.round(ty));
+        this._updatedTooltip.show();
+    }
+
+    _hideUpdatedTooltip() {
+        this._hoverCount = Math.max(0, this._hoverCount - 1);
+        if (this._hoverCount === 0)
+            this._updatedTooltip.hide();
     }
 
     _applyToday() {
@@ -104,9 +152,11 @@ class TokenIndicator extends PanelMenu.Button {
         const days = ext._days;
 
         // Title row: centered title with a refresh button at the
-        // upper right corner. St.Button has no `tooltip` property
-        // in this build, so the last-updated time shows as a label
-        // that appears only while hovering the refresh icon.
+        // upper right corner. St has no tooltip support in this
+        // build, so the last-updated time shows as a floating
+        // overlay (see _showUpdatedTooltip) on hover.
+        this._hoverCount = 0;
+        this._updatedTooltip.hide();
         const header = new St.BoxLayout({style_class: 'av-popup-header'});
         header.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
@@ -114,14 +164,6 @@ class TokenIndicator extends PanelMenu.Button {
             xAlign: Clutter.ActorAlign.CENTER,
             x_expand: true,
         }));
-        const updatedLabel = new St.Label({
-            text: ext._lastUpdated
-                ? _(`Updated ${new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})}`)
-                : _('Not yet updated'),
-            style_class: 'av-updated-label',
-            visible: false,
-        });
-        header.add_child(updatedLabel);
         // St.Button also has no icon-size control (neither the
         // property nor the CSS reaches its internal icon), so use
         // an explicit St.Icon child sized to match the 1.2em title.
@@ -132,13 +174,14 @@ class TokenIndicator extends PanelMenu.Button {
         });
         refreshButton.add_child(refreshIcon);
         refreshButton.connect('clicked', () => this._extension._refresh());
+        this._refreshButton = refreshButton;
         for (const actor of [refreshButton, refreshIcon]) {
             actor.connect('enter-event', () => {
-                updatedLabel.visible = true;
+                this._showUpdatedTooltip();
                 return Clutter.EVENT_STOP;
             });
             actor.connect('leave-event', () => {
-                updatedLabel.visible = false;
+                this._hideUpdatedTooltip();
                 return Clutter.EVENT_STOP;
             });
         }
