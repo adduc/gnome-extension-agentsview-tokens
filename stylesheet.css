@@ -28,10 +28,6 @@
 .av-popup-error-detail {
     opacity: 0.75;
 }
-.av-popup-footer {
-    opacity: 0.7;
-    font-size: 0.9em;
-}
 
 /* Stacked bars. Segment colors come from usage.js MODEL_COLORS and are
    applied as inline styles (one per model, ranked by 7-day total). */

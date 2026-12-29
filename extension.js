@@ -145,15 +145,6 @@ class TokenIndicator extends PanelMenu.Button {
             root.add_child(this._buildLegend(days));
         }
 
-        const updated = ext._lastUpdated
-            ? new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})
-            : '—';
-        const footer = _(`Updated ${updated} · Source: agentsview report usage daily`);
-        root.add_child(new St.Label({
-            text: ext._error ? `${footer} · Last refresh failed` : footer,
-            style_class: 'av-popup-footer',
-            xAlign: Clutter.ActorAlign.CENTER,
-        }));
     }
 
     _buildChart(days) {
@@ -264,7 +255,6 @@ export default class AgentsViewTokensExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._days = null;
-        this._lastUpdated = null;
         this._error = null;
         this._fetching = false;
         this._timer = null;
@@ -373,7 +363,6 @@ export default class AgentsViewTokensExtension extends Extension {
                 this._days = normalizeDaily(
                     this._lastReport.daily, lastNDates(DAYS),
                     this._settings.get_boolean('include-cache'));
-                this._lastUpdated = Date.now();
                 this._error = null;
                 console.debug(`AgentsView Tokens: today ${formatCount(this._days.at(-1).total)} tokens (${formatCompact(this._days.at(-1).total)})`);
             } catch (e) {
