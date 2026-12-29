@@ -119,6 +119,11 @@ class TokenIndicator extends PanelMenu.Button {
             ty = by + (box.y2 - box.y1) + 4;
         this._updatedTooltip.set_position(
             Math.round(bx + ((box.x2 - box.x1) - tw) / 2), Math.round(ty));
+        // The tooltip was added to Main.uiGroup at enable time, before
+        // the popup existed, so the popup would paint over it; raise
+        // it above all siblings (Clutter here has no raise_top()).
+        this._updatedTooltip.get_parent().set_child_above_sibling(
+            this._updatedTooltip, null);
         this._updatedTooltip.show();
     }
 
