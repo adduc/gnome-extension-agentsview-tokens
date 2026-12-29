@@ -4,8 +4,8 @@
     spacing: 4px;
 }
 .av-panel-icon {
-    width: 16px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     margin: 0 4px;
     background-image: url("icons/agentsview.png");
 }
