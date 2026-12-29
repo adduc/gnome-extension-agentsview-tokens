@@ -52,10 +52,10 @@ class TokenIndicator extends PanelMenu.Button {
         this.add_child(this._box);
 
         // Icon-only indicator: the popup carries the numbers.
-        // (chart-bar-symbolic is not in the Adwaita icon set, so the
-        // shell fell back to a generic document icon.)
-        this._icon = new St.Icon({
-            icon_name: 'dialog-information-symbolic',
+        // AgentsView's own favicon (icons/agentsview.png, rasterized
+        // from the portal's /favicon.svg) as a CSS background image —
+        // St.Icon has no file-path loading in this build.
+        this._icon = new St.Widget({
             style_class: 'av-panel-icon',
             yAlign: Clutter.ActorAlign.CENTER,
         });

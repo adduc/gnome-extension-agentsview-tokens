@@ -11,9 +11,10 @@ UUID=agentsview-tokens@local
 DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
 SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-mkdir -p "$DEST/schemas"
+mkdir -p "$DEST/schemas" "$DEST/icons"
 cp "$SRC"/extension.js "$SRC"/prefs.js "$SRC"/usage.js \
    "$SRC"/stylesheet.css "$SRC"/metadata.json "$DEST"/
+cp "$SRC"/icons/*.png "$DEST"/icons/
 cp "$SRC"/schemas/*.gschema.xml "$DEST"/schemas/
 glib-compile-schemas "$DEST"/schemas
 
