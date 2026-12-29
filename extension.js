@@ -37,6 +37,8 @@ import {
 const DAYS = 7;
 const PLOT_HEIGHT = 160;
 const BAR_WIDTH = 40;
+// Local AgentsView daemon web UI; the popup's button opens it.
+const AGENTS_VIEW_URL = 'http://127.0.0.1:8080/';
 
 class TokenIndicator extends PanelMenu.Button {
     static {
@@ -147,8 +149,18 @@ class TokenIndicator extends PanelMenu.Button {
         if (days?.length) {
             root.add_child(this._buildChart(days, settings));
             root.add_child(this._buildLegend(settings));
-            root.add_child(this._buildTable(days, settings));
         }
+
+        const openButton = new St.Button({
+            label: _('Open AgentsView'),
+            style_class: 'av-open-btn',
+            x_expand: true,
+        });
+        openButton.connect('clicked', () => {
+            this.menu.close();
+            Gio.AppInfo.launch_default_for_uri(AGENTS_VIEW_URL, null);
+        });
+        root.add_child(openButton);
 
         const updated = ext._lastUpdated
             ? new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})
@@ -191,24 +203,26 @@ class TokenIndicator extends PanelMenu.Button {
             });
             column.add_child(plot);
 
-            // Anchor the stack to the plot's bottom edge: a flexible
-            // spacer absorbs the slack above the segments, so bars grow
-            // from a common baseline instead of floating at the top.
-            if (day.total > 0) {
-                const spacer = new St.Widget({width: BAR_WIDTH, height: 0});
-                spacer.set_expand(false, true);
-                plot.add_child(spacer);
-            }
             // Stack from the top down: cache read first, input last (bottom).
-            const segments = daySegments(day, includeCache).slice().reverse();
+            const segments = daySegments(day, includeCache).slice().reverse()
+                .filter(seg => seg.value > 0)
+                .map(seg => ({
+                    styleClass: seg.styleClass,
+                    height: Math.max(2, Math.round((seg.value / max) * PLOT_HEIGHT)),
+                }));
+            if (day.total > 0) {
+                // Anchor the stack to the plot's bottom edge: a spacer
+                // sized to the slack above the segments, so bars grow
+                // from a common baseline instead of floating at the top.
+                const slack = Math.max(0,
+                    PLOT_HEIGHT - segments.reduce((sum, seg) => sum + seg.height, 0));
+                plot.add_child(new St.Widget({width: BAR_WIDTH, height: slack}));
+            }
             for (const seg of segments) {
-                if (seg.value <= 0)
-                    continue;
-                const height = Math.max(2, Math.round((seg.value / max) * PLOT_HEIGHT));
                 plot.add_child(new St.Widget({
                     style_class: seg.styleClass,
                     width: BAR_WIDTH,
-                    height,
+                    height: seg.height,
                 }));
             }
             if (day.total <= 0)
@@ -251,52 +265,6 @@ class TokenIndicator extends PanelMenu.Button {
         return legend;
     }
 
-    _buildTable(days, settings) {
-        const showCost = settings.get_boolean('show-cost');
-        const table = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
-            style_class: 'av-table',
-        });
-
-        const header = this._tableRow([
-            {text: _('Day'), width: 110, align: Clutter.ActorAlign.START},
-            {text: _('Total'), width: 110, align: Clutter.ActorAlign.END, bold: true},
-            {text: _('Input'), width: 100, align: Clutter.ActorAlign.END, bold: true},
-            {text: _('Output'), width: 100, align: Clutter.ActorAlign.END, bold: true},
-            {text: _('Cache write'), width: 110, align: Clutter.ActorAlign.END, bold: true},
-            {text: _('Cache read'), width: 110, align: Clutter.ActorAlign.END, bold: true},
-            ...(showCost ? [{text: _('Cost'), width: 80, align: Clutter.ActorAlign.END, bold: true}] : []),
-        ], 'av-table-header');
-        table.add_child(header);
-
-        // Newest first, matching how people scan "what happened today".
-        for (const day of [...days].reverse()) {
-            const isToday = day.key === dateKey(new Date());
-            table.add_child(this._tableRow([
-                {text: longDateLabel(day.date), width: 110, align: Clutter.ActorAlign.START, today: isToday},
-                {text: formatCount(day.total), width: 110, align: Clutter.ActorAlign.END, today: isToday},
-                {text: formatCount(day.inputTokens), width: 100, align: Clutter.ActorAlign.END},
-                {text: formatCount(day.outputTokens), width: 100, align: Clutter.ActorAlign.END},
-                {text: formatCount(day.cacheCreationTokens), width: 110, align: Clutter.ActorAlign.END},
-                {text: formatCount(day.cacheReadTokens), width: 110, align: Clutter.ActorAlign.END},
-                ...(showCost ? [{text: formatCost(day.costMicrodollars), width: 80, align: Clutter.ActorAlign.END}] : []),
-            ], isToday ? 'av-table-row av-today-row' : 'av-table-row'));
-        }
-        return table;
-    }
-
-    _tableRow(cells, styleClass) {
-        const row = new St.BoxLayout({style_class: styleClass});
-        for (const cell of cells) {
-            row.add_child(new St.Label({
-                text: cell.text,
-                width: cell.width,
-                xAlign: cell.align,
-                style_class: cell.today ? 'av-num av-today' : 'av-num',
-            }));
-        }
-        return row;
-    }
 }
 
 export default class AgentsViewTokensExtension extends Extension {

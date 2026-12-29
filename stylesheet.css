@@ -80,22 +80,7 @@
     font-size: 0.9em;
 }
 
-/* Per-day table */
-.av-table {
-    spacing: 2px;
-}
-.av-table-header {
-    font-weight: bold;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.4);
-    padding-bottom: 4px;
-    margin-bottom: 2px;
-}
-.av-table-row {
-    padding: 1px 0;
-}
-.av-today-row {
-    font-weight: bold;
-}
-.av-num {
-    font-feature-settings: "tnum";
+/* Open AgentsView button */
+.av-open-btn {
+    margin-top: 4px;
 }

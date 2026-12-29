@@ -3,7 +3,7 @@
 A GNOME Shell 51 extension that shows today's token usage — as measured by
 [AgentsView](https://github.com/) (`agentsview report usage daily`) — in the
 top bar. Clicking the indicator opens a popup next to the icon with a stacked-bar graph of the
-past seven days and a per-day breakdown table.
+past seven days, with a button to open the full AgentsView dashboard.
 
 The closest installed parallel is the *Claude Code Usage Monitor* extension;
 this one follows its idioms (a `PanelMenu.Button` indicator placed with
@@ -67,7 +67,7 @@ few seconds and fails if the log contains JS errors from this extension.
 
 The nested window is an ordinary window on the host desktop, so it can
 open behind other windows — raise it (Alt-Tab) if you don't see it. To
-inspect the panel/dialog live, open **Looking Glass** inside the nested
+inspect the panel/popup live, open **Looking Glass** inside the nested
 window (`Alt+F2` → `lg`): its Actors page shows the panel tree, and the
 Evaluator can query `Main.panel.statusArea`. See the [GJS debugging
 guide](https://gjs.guide/extensions/development/debugging.html) for
@@ -89,7 +89,7 @@ node --test tests/usage.test.mjs
 | `extension.js` | Panel indicator, popup chart, AgentsView polling |
 | `usage.js` | Pure helpers: dates, totals, formatting, JSON parsing |
 | `prefs.js` | Adw preferences window |
-| `stylesheet.css` | Panel, bar colors, dialog and table styles |
+| `stylesheet.css` | Panel, bar colors, popup styles |
 | `schemas/` | GSettings schema |
 | `scripts/test-nested.sh` | Nested-shell smoke test |
 | `tests/usage.test.mjs` | Node tests for `usage.js` |
