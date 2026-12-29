@@ -155,6 +155,14 @@ class UsageDialog extends ModalDialog.ModalDialog {
             });
             column.add_child(plot);
 
+            // Anchor the stack to the plot's bottom edge: a flexible
+            // spacer absorbs the slack above the segments, so bars grow
+            // from a common baseline instead of floating at the top.
+            if (day.total > 0) {
+                const spacer = new St.Widget({width: BAR_WIDTH, height: 0});
+                spacer.set_expand(false, true);
+                plot.add_child(spacer);
+            }
             // Stack from the top down: cache read first, input last (bottom).
             const segments = daySegments(day, includeCache).slice().reverse();
             for (const seg of segments) {
