@@ -2,7 +2,8 @@
 # Smoke-test the extension in a nested GNOME Shell, without restarting or
 # touching the live session.
 #
-#   ./scripts/test-nested.sh [--keep-open]
+#   ./scripts/test-nested.sh            # leave the nested shell open to click around
+#   ./scripts/test-nested.sh --quick    # automated check: enable, scan log, exit
 #
 # How it works (GNOME 49+, see gjs.guide "Debugging"):
 #   * a private D-Bus session bus is started, so the nested shell can
@@ -14,15 +15,16 @@
 #   * the extension is installed first (install.sh), then enabled through
 #     `gnome-extensions` pointed at the nested bus.
 #
-# By default the nested shell is killed after a few seconds and the log
-# is scanned for JS errors. Pass --keep-open to leave it running for
-# manual clicking (close it with Ctrl-C in this terminal).
+# By default the nested shell stays open (Ctrl-C in this terminal to
+# quit), so you can actually see the panel indicator and click it. Pass
+# --quick for the automated check instead: the shell is killed after a
+# few seconds and the log is scanned for JS errors.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 UUID=agentsview-tokens@local
-KEEP_OPEN=0
-[ "${1:-}" = "--keep-open" ] && KEEP_OPEN=1
+KEEP_OPEN=1
+[ "${1:-}" = "--quick" ] && KEEP_OPEN=0
 
 "$ROOT/install.sh"
 
@@ -67,7 +69,8 @@ sleep 3
 gnome-extensions show "$UUID" || true
 
 if [ "$KEEP_OPEN" -eq 1 ]; then
-    echo "Nested shell is open (pid $SHELL_PID). Click the panel indicator to try the modal. Ctrl-C to quit."
+    echo "Nested shell is open (pid $SHELL_PID) — look for the new desktop window."
+    echo "Click the token indicator in its top bar to try the modal. Ctrl-C to quit."
     wait "$SHELL_PID" || true
     exit 0
 fi

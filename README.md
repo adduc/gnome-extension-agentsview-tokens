@@ -53,16 +53,18 @@ new shell process. On Wayland that means logging out — unless you use a
 **nested shell**, which runs a second `gnome-shell` inside a window:
 
 ```sh
-./scripts/test-nested.sh            # install, launch nested, enable, scan log
-./scripts/test-nested.sh --keep-open  # leave it open to click around
+./scripts/test-nested.sh            # install, launch nested, enable, stay open
+./scripts/test-nested.sh --quick    # automated check: enable, scan log, exit
 ```
 
 The script starts a private D-Bus session, runs
 `gnome-shell --devkit --wayland` (GNOME 49+; `--nested` on older versions),
 points `XDG_CONFIG_HOME` at a throwaway directory so enabling the
-extension there does not touch the host's dconf, enables it through
-`gnome-extensions` on the nested bus, and fails if the log contains JS
-errors. See the [GJS debugging guide](https://gjs.guide/extensions/development/debugging.html)
+extension there does not touch the host's dconf, and enables it through
+`gnome-extensions` on the nested bus. By default it leaves the nested
+window open (Ctrl-C to quit); with `--quick` it kills the shell after a
+few seconds and fails if the log contains JS errors from this extension.
+See the [GJS debugging guide](https://gjs.guide/extensions/development/debugging.html)
 for `SHELL_DEBUG` and Looking Glass.
 
 Unit tests for the pure date/format/parsing logic (no shell needed):
