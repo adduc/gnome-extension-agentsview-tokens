@@ -21,16 +21,14 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {
-    SEGMENTS,
     dateKey,
-    daySegments,
     formatCompact,
     formatCount,
     formatCost,
     lastNDates,
-    longDateLabel,
     normalizeDaily,
     parseDailyReport,
+    rankModels,
     shortDateLabel,
 } from './usage.js';
 
@@ -112,7 +110,6 @@ class TokenIndicator extends PanelMenu.Button {
 
         const ext = this._extension;
         const days = ext._days;
-        const settings = ext._settings;
 
         root.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
@@ -134,21 +131,9 @@ class TokenIndicator extends PanelMenu.Button {
             return;
         }
 
-        const today = days?.at(-1);
-        if (today) {
-            const cost = settings.get_boolean('show-cost')
-                ? ` · ${formatCost(today.costMicrodollars)}`
-                : '';
-            root.add_child(new St.Label({
-                text: _(`${longDateLabel(today.date)}: ${formatCount(today.total)} tokens${cost}`),
-                style_class: 'av-popup-subtitle',
-                xAlign: Clutter.ActorAlign.CENTER,
-            }));
-        }
-
         if (days?.length) {
-            root.add_child(this._buildChart(days, settings));
-            root.add_child(this._buildLegend(settings));
+            root.add_child(this._buildChart(days));
+            root.add_child(this._buildLegend(days));
         }
 
         const openButton = new St.Button({
@@ -173,8 +158,10 @@ class TokenIndicator extends PanelMenu.Button {
         }));
     }
 
-    _buildChart(days, settings) {
-        const includeCache = settings.get_boolean('include-cache');
+    _buildChart(days) {
+        // One global model order (by 7-day total) so each model's color
+        // and stack position is consistent across all seven days.
+        const ranked = rankModels(days);
         const max = Math.max(1, ...days.map(d => d.total));
         const chart = new St.BoxLayout({
             style_class: 'av-chart',
@@ -203,11 +190,11 @@ class TokenIndicator extends PanelMenu.Button {
             });
             column.add_child(plot);
 
-            // Stack from the top down: cache read first, input last (bottom).
-            const segments = daySegments(day, includeCache).slice().reverse()
+            const segments = ranked
+                .map(model => ({...model, value: day.models?.find(m => m.name === model.name)?.value ?? 0}))
                 .filter(seg => seg.value > 0)
                 .map(seg => ({
-                    styleClass: seg.styleClass,
+                    color: seg.color,
                     height: Math.max(2, Math.round((seg.value / max) * PLOT_HEIGHT)),
                 }));
             if (day.total > 0) {
@@ -220,7 +207,7 @@ class TokenIndicator extends PanelMenu.Button {
             }
             for (const seg of segments) {
                 plot.add_child(new St.Widget({
-                    style_class: seg.styleClass,
+                    style: `background-color: ${seg.color};`,
                     width: BAR_WIDTH,
                     height: seg.height,
                 }));
@@ -241,26 +228,34 @@ class TokenIndicator extends PanelMenu.Button {
         return chart;
     }
 
-    _buildLegend(settings) {
-        const includeCache = settings.get_boolean('include-cache');
+    _buildLegend(days) {
+        const ranked = rankModels(days);
         const legend = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-legend',
             xAlign: Clutter.ActorAlign.CENTER,
         });
-        for (const seg of SEGMENTS) {
-            if (!includeCache && (seg.key === 'cacheCreation' || seg.key === 'cacheRead'))
-                continue;
-            const item = new St.BoxLayout({style_class: 'av-legend-item'});
-            item.add_child(new St.Widget({
-                style_class: seg.styleClass,
-                width: 12,
-                height: 12,
-            }));
-            item.add_child(new St.Label({
-                text: seg.label,
-                style_class: 'av-legend-label',
-            }));
-            legend.add_child(item);
+        // Two entries per row: model names are long enough that a single
+        // row would overflow the popup.
+        for (let i = 0; i < ranked.length; i += 2) {
+            const row = new St.BoxLayout({
+                style_class: 'av-legend-row',
+                xAlign: Clutter.ActorAlign.CENTER,
+            });
+            for (const model of ranked.slice(i, i + 2)) {
+                const item = new St.BoxLayout({style_class: 'av-legend-item'});
+                item.add_child(new St.Widget({
+                    style: `background-color: ${model.color};`,
+                    width: 12,
+                    height: 12,
+                }));
+                item.add_child(new St.Label({
+                    text: model.name,
+                    style_class: 'av-legend-label',
+                }));
+                row.add_child(item);
+            }
+            legend.add_child(row);
         }
         return legend;
     }

@@ -19,10 +19,6 @@
     font-size: 1.2em;
     font-weight: bold;
 }
-.av-popup-subtitle {
-    font-size: 1.05em;
-    font-feature-settings: "tnum";
-}
 .av-popup-error {
     font-weight: bold;
 }
@@ -34,8 +30,8 @@
     font-size: 0.9em;
 }
 
-/* Stacked bars. Segment colors are Adwaita-ish and distinct enough to
-   tell input/output/cache apart at a glance. */
+/* Stacked bars. Segment colors come from usage.js MODEL_COLORS and are
+   applied as inline styles (one per model, ranked by 7-day total). */
 .av-chart {
     spacing: 20px;
     padding: 6px 0 2px;
@@ -64,13 +60,11 @@
 .av-plot-empty {
     background-color: rgba(128, 128, 128, 0.12);
 }
-.av-seg-input { background-color: #4da3ff; }
-.av-seg-output { background-color: #7ee787; }
-.av-seg-cache-creation { background-color: #d2a8ff; }
-.av-seg-cache-read { background-color: #ffa657; }
-
-/* Legend */
+/* Legend: two entries per row, swatches use inline colors. */
 .av-legend {
+    spacing: 4px;
+}
+.av-legend-row {
     spacing: 16px;
 }
 .av-legend-item {

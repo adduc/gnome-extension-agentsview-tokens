@@ -3,15 +3,15 @@ import test from 'node:test';
 
 import {
     dateKey,
-    daySegments,
     dayTotal,
     formatCompact,
     formatCount,
     formatCost,
     lastNDates,
-    longDateLabel,
+    modelTotal,
     normalizeDaily,
     parseDailyReport,
+    rankModels,
     shortDateLabel,
 } from '../usage.js';
 
@@ -34,10 +34,44 @@ test('dayTotal includes cache by default and excludes it on request', () => {
     assert.equal(dayTotal(day, false), 30);
 });
 
-test('daySegments zeroes cache segments when cache is excluded', () => {
-    const day = {inputTokens: 1, outputTokens: 2, cacheCreationTokens: 3, cacheReadTokens: 4};
-    assert.deepEqual(daySegments(day, true).map(s => s.value), [1, 2, 3, 4]);
-    assert.deepEqual(daySegments(day, false).map(s => s.value), [1, 2, 0, 0]);
+test('modelTotal follows the include-cache rule', () => {
+    const mb = {inputTokens: 1, outputTokens: 2, cacheCreationTokens: 3, cacheReadTokens: 4};
+    assert.equal(modelTotal(mb, true), 10);
+    assert.equal(modelTotal(mb, false), 3);
+});
+
+test('normalizeDaily carries per-model totals and drops zero models', () => {
+    const dates = lastNDates(2, new Date(2026, 11, 28));
+    const days = normalizeDaily([{
+        date: '2026-12-28', inputTokens: 0, outputTokens: 0, cacheCreationTokens: 0, cacheReadTokens: 0,
+        modelBreakdowns: [
+            {modelName: 'claude-opus-5-6', inputTokens: 10, outputTokens: 20, cacheCreationTokens: 30, cacheReadTokens: 40},
+            {modelName: 'muse-glimmmer-1.5', inputTokens: 0, outputTokens: 0, cacheCreationTokens: 0, cacheReadTokens: 0},
+            {modelName: 'cache-only', inputTokens: 0, outputTokens: 0, cacheCreationTokens: 5, cacheReadTokens: 6},
+        ],
+    }], dates);
+    assert.deepEqual(days[1].models, [
+        {name: 'claude-opus-5-6', value: 100},
+        {name: 'cache-only', value: 11},
+    ]);
+    const noCache = normalizeDaily([{
+        date: '2026-12-28', inputTokens: 0, outputTokens: 0, cacheCreationTokens: 0, cacheReadTokens: 0,
+        modelBreakdowns: [
+            {modelName: 'cache-only', inputTokens: 0, outputTokens: 0, cacheCreationTokens: 5, cacheReadTokens: 6},
+        ],
+    }], dates, false);
+    assert.deepEqual(noCache[1].models, []);
+});
+
+test('rankModels orders by 7-day total and assigns stable distinct colors', () => {
+    const days = [
+        {models: [{name: 'b', value: 5}, {name: 'a', value: 10}]},
+        {models: [{name: 'b', value: 20}, {name: 'c', value: 1}]},
+    ];
+    const ranked = rankModels(days);
+    assert.deepEqual(ranked.map(m => [m.name, m.total]), [['b', 25], ['a', 10], ['c', 1]]);
+    assert.equal(new Set(ranked.map(m => m.color)).size, 3);
+    assert.deepEqual(rankModels([]), []);
 });
 
 test('normalizeDaily fills missing days with zeros and reads cost', () => {
@@ -73,5 +107,4 @@ test('formatCount and formatCost', () => {
 test('date labels', () => {
     const d = new Date(2026, 11, 28); // Monday
     assert.equal(shortDateLabel(d), 'Mon 28');
-    assert.equal(longDateLabel(d), 'Mon 28 Dec');
 });

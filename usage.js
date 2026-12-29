@@ -3,16 +3,15 @@
 // Kept free of GI imports so the logic can be unit-tested with Node
 // (see tests/usage.test.mjs) as well as imported by the shell extension.
 
-export const SEGMENTS = [
-    {key: 'input', label: 'Input', styleClass: 'av-seg-input'},
-    {key: 'output', label: 'Output', styleClass: 'av-seg-output'},
-    {key: 'cacheCreation', label: 'Cache write', styleClass: 'av-seg-cache-creation'},
-    {key: 'cacheRead', label: 'Cache read', styleClass: 'av-seg-cache-read'},
+// Distinct segment colors for the per-model chart stacks; assigned by
+// rank (largest 7-day total first) so a model keeps its color across days.
+// Applied as inline widget styles, so any number of models works.
+export const MODEL_COLORS = [
+    '#ffa657', '#4da3ff', '#7ee787', '#d2a8ff',
+    '#ff7b72', '#79c0ff', '#f2cc60', '#a5d6a7',
 ];
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Local YYYY-MM-DD key for a Date. */
 export function dateKey(date) {
@@ -37,11 +36,6 @@ export function shortDateLabel(date) {
     return `${WEEKDAYS[date.getDay()]} ${date.getDate()}`;
 }
 
-/** Longer label like "Mon 22 Dec" for a Date. */
-export function longDateLabel(date) {
-    return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
-}
-
 /** Total tokens for one daily row, optionally excluding cache tokens. */
 export function dayTotal(day, includeCache = true) {
     const base = (day.inputTokens ?? 0) + (day.outputTokens ?? 0);
@@ -50,15 +44,26 @@ export function dayTotal(day, includeCache = true) {
     return base + (day.cacheCreationTokens ?? 0) + (day.cacheReadTokens ?? 0);
 }
 
-/** Segment values for one daily row, in SEGMENTS order. */
-export function daySegments(day, includeCache = true) {
-    const values = {
-        input: day.inputTokens ?? 0,
-        output: day.outputTokens ?? 0,
-        cacheCreation: includeCache ? (day.cacheCreationTokens ?? 0) : 0,
-        cacheRead: includeCache ? (day.cacheReadTokens ?? 0) : 0,
-    };
-    return SEGMENTS.map(seg => ({...seg, value: values[seg.key]}));
+/** Total tokens for one modelBreakdowns entry, same rule as dayTotal. */
+export function modelTotal(breakdown, includeCache = true) {
+    return dayTotal(breakdown, includeCache);
+}
+
+/**
+ * Models ranked by total tokens across all given (normalised) days,
+ * largest first. Each entry gets a stable color from MODEL_COLORS so
+ * the same model is the same color in every day's stack and in the
+ * legend. Ties break by name for determinism.
+ */
+export function rankModels(days) {
+    const totals = new Map();
+    for (const day of days ?? [])
+        for (const model of day.models ?? [])
+            totals.set(model.name, (totals.get(model.name) ?? 0) + model.value);
+    return [...totals.entries()]
+        .map(([name, total]) => ({name, total}))
+        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+        .map((model, i) => ({...model, color: MODEL_COLORS[i % MODEL_COLORS.length]}));
 }
 
 /**
@@ -83,6 +88,10 @@ export function normalizeDaily(daily, dates, includeCache = true) {
             cacheReadTokens: row.cacheReadTokens ?? 0,
             costMicrodollars: row.totalCost?.microdollars ?? 0,
             present: byDate.has(dateKey(date)),
+            models: (Array.isArray(row.modelBreakdowns) ? row.modelBreakdowns : [])
+                .filter(mb => mb && typeof mb.modelName === 'string')
+                .map(mb => ({name: mb.modelName, value: modelTotal(mb, includeCache)}))
+                .filter(model => model.value > 0),
         };
         entry.total = dayTotal(entry, includeCache);
         return entry;
