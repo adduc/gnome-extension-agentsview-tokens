@@ -6,6 +6,7 @@
 .av-panel-icon {
     width: 16px;
     height: 16px;
+    margin: 0 4px;
     background-image: url("icons/agentsview.png");
 }
 
