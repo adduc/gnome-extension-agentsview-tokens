@@ -104,7 +104,9 @@ class TokenIndicator extends PanelMenu.Button {
         const days = ext._days;
 
         // Title row: centered title with a refresh button at the
-        // upper right corner.
+        // upper right corner. St.Button has no `tooltip` property
+        // in this build, so the last-updated time shows as a label
+        // that appears only while hovering the refresh icon.
         const header = new St.BoxLayout({style_class: 'av-popup-header'});
         header.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
@@ -112,17 +114,34 @@ class TokenIndicator extends PanelMenu.Button {
             xAlign: Clutter.ActorAlign.CENTER,
             x_expand: true,
         }));
-        // St.Button has no `tooltip` property in this build; the
-        // refresh icon is self-evident, so no tooltip. It also has
-        // no icon-size control (neither the property nor the CSS
-        // reaches its internal icon), so use an explicit St.Icon
-        // child sized to match the 1.2em title.
+        const updatedLabel = new St.Label({
+            text: ext._lastUpdated
+                ? _(`Updated ${new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})}`)
+                : _('Not yet updated'),
+            style_class: 'av-updated-label',
+            visible: false,
+        });
+        header.add_child(updatedLabel);
+        // St.Button also has no icon-size control (neither the
+        // property nor the CSS reaches its internal icon), so use
+        // an explicit St.Icon child sized to match the 1.2em title.
         const refreshButton = new St.Button({style_class: 'av-refresh-btn'});
-        refreshButton.add_child(new St.Icon({
+        const refreshIcon = new St.Icon({
             icon_name: 'view-refresh-symbolic',
             icon_size: 18,
-        }));
+        });
+        refreshButton.add_child(refreshIcon);
         refreshButton.connect('clicked', () => this._extension._refresh());
+        for (const actor of [refreshButton, refreshIcon]) {
+            actor.connect('enter-event', () => {
+                updatedLabel.visible = true;
+                return Clutter.EVENT_STOP;
+            });
+            actor.connect('leave-event', () => {
+                updatedLabel.visible = false;
+                return Clutter.EVENT_STOP;
+            });
+        }
         header.add_child(refreshButton);
         root.add_child(header);
 
@@ -255,6 +274,7 @@ export default class AgentsViewTokensExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._days = null;
+        this._lastUpdated = null;
         this._error = null;
         this._fetching = false;
         this._timer = null;
@@ -363,6 +383,7 @@ export default class AgentsViewTokensExtension extends Extension {
                 this._days = normalizeDaily(
                     this._lastReport.daily, lastNDates(DAYS),
                     this._settings.get_boolean('include-cache'));
+                this._lastUpdated = Date.now();
                 this._error = null;
                 console.debug(`AgentsView Tokens: today ${formatCount(this._days.at(-1).total)} tokens (${formatCompact(this._days.at(-1).total)})`);
             } catch (e) {
