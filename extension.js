@@ -35,8 +35,6 @@ import {
 const DAYS = 7;
 const PLOT_HEIGHT = 160;
 const BAR_WIDTH = 40;
-// Local AgentsView daemon web UI; the popup's button opens it.
-const AGENTS_VIEW_URL = 'http://127.0.0.1:8080/';
 
 class TokenIndicator extends PanelMenu.Button {
     static {
@@ -53,19 +51,15 @@ class TokenIndicator extends PanelMenu.Button {
         this._box = new St.BoxLayout({style_class: 'av-panel'});
         this.add_child(this._box);
 
+        // Icon-only indicator: the popup carries the numbers.
+        // (chart-bar-symbolic is not in the Adwaita icon set, so the
+        // shell fell back to a generic document icon.)
         this._icon = new St.Icon({
-            icon_name: 'chart-bar-symbolic',
+            icon_name: 'dialog-information-symbolic',
             style_class: 'av-panel-icon',
             yAlign: Clutter.ActorAlign.CENTER,
         });
         this._box.add_child(this._icon);
-
-        this._label = new St.Label({
-            text: '…',
-            yAlign: Clutter.ActorAlign.CENTER,
-            style_class: 'av-panel-label',
-        });
-        this._box.add_child(this._label);
 
         // One non-reactive menu item holds the whole popup body; its
         // content is rebuilt on open and whenever fresh data lands.
@@ -90,13 +84,11 @@ class TokenIndicator extends PanelMenu.Button {
         const ext = this._extension;
         const today = ext._days?.at(-1);
         if (!today) {
-            this._label.text = ext._error ? '—' : '…';
             this.tooltip_text = ext._error
                 ? _('AgentsView Tokens: could not load usage data')
                 : _('AgentsView Tokens: loading…');
             return;
         }
-        this._label.text = formatCompact(today.total);
         const cost = this._settings.get_boolean('show-cost')
             ? ` (${formatCost(today.costMicrodollars)})`
             : '';
@@ -111,11 +103,24 @@ class TokenIndicator extends PanelMenu.Button {
         const ext = this._extension;
         const days = ext._days;
 
-        root.add_child(new St.Label({
+        // Title row: centered title with a refresh button at the
+        // upper right corner.
+        const header = new St.BoxLayout({style_class: 'av-popup-header'});
+        header.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
             style_class: 'av-popup-title',
             xAlign: Clutter.ActorAlign.CENTER,
+            x_expand: true,
         }));
+        // St.Button has no `tooltip` property in this build; the
+        // refresh icon is self-evident, so no tooltip.
+        const refreshButton = new St.Button({
+            icon_name: 'view-refresh-symbolic',
+            style_class: 'av-refresh-btn',
+        });
+        refreshButton.connect('clicked', () => this._extension._refresh());
+        header.add_child(refreshButton);
+        root.add_child(header);
 
         if (ext._error && !days) {
             root.add_child(new St.Label({
@@ -135,17 +140,6 @@ class TokenIndicator extends PanelMenu.Button {
             root.add_child(this._buildChart(days));
             root.add_child(this._buildLegend(days));
         }
-
-        const openButton = new St.Button({
-            label: _('Open AgentsView'),
-            style_class: 'av-open-btn',
-            x_expand: true,
-        });
-        openButton.connect('clicked', () => {
-            this.menu.close();
-            Gio.AppInfo.launch_default_for_uri(AGENTS_VIEW_URL, null);
-        });
-        root.add_child(openButton);
 
         const updated = ext._lastUpdated
             ? new Date(ext._lastUpdated).toLocaleTimeString('en-US', {hour12: false})

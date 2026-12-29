@@ -6,18 +6,21 @@
 .av-panel-icon {
     icon-size: 16px;
 }
-.av-panel-label {
-    font-feature-settings: "tnum";
-}
 
 /* Popup body (PopupBaseMenuItem content) */
 .av-popup {
     padding: 6px 8px;
     spacing: 10px;
 }
+.av-popup-header {
+    spacing: 6px;
+}
 .av-popup-title {
     font-size: 1.2em;
     font-weight: bold;
+}
+.av-refresh-btn {
+    padding: 2px 6px;
 }
 .av-popup-error {
     font-weight: bold;
@@ -74,7 +77,3 @@
     font-size: 0.9em;
 }
 
-/* Open AgentsView button */
-.av-open-btn {
-    margin-top: 4px;
-}
