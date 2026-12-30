@@ -35,6 +35,9 @@
     border-radius: 4px;
     font-size: 0.9em;
 }
+.av-segment-tooltip-date {
+    font-weight: bold;
+}
 .av-popup-error {
     font-weight: bold;
 }

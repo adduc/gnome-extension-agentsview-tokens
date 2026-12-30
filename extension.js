@@ -86,10 +86,27 @@ class TokenIndicator extends PanelMenu.Button {
         // Floating tooltip for individual chart segments, using
         // the same Main.uiGroup overlay approach as the updated
         // tooltip above: St has no tooltip support in this build.
-        this._segmentTooltip = new St.Label({
+        // Two plain labels in a small box: bold date on the first
+        // line, model name (in the segment color) and count on the
+        // second. St.Label has no markup support in this build
+        // (no set_use_markup/set_markup/use_markup anywhere in its
+        // prototype chain), so styling is done per-label instead.
+        this._segmentTooltip = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'av-segment-tooltip',
             visible: false,
         });
+        this._segmentTipDate = new St.Label({
+            style_class: 'av-segment-tooltip-date',
+            xAlign: Clutter.ActorAlign.CENTER,
+        });
+        const segmentLine = new St.BoxLayout();
+        this._segmentTipName = new St.Label({});
+        this._segmentTipValue = new St.Label({});
+        segmentLine.add_child(this._segmentTipName);
+        segmentLine.add_child(this._segmentTipValue);
+        this._segmentTooltip.add_child(this._segmentTipDate);
+        this._segmentTooltip.add_child(segmentLine);
         Main.uiGroup.add_child(this._segmentTooltip);
 
         this.menu.connect('open-state-changed', (_menu, open) => {
@@ -127,8 +144,13 @@ class TokenIndicator extends PanelMenu.Button {
     _showSegmentTooltip(widget, seg, day) {
         if (!widget.mapped)
             return;
-        this._segmentTooltip.text = _(
-            `${shortDateLabel(day.date)} — ${seg.name}: ${formatCount(seg.value)} tokens`);
+        // Bold date, then the model in its segment color with
+        // the count in the same compact form as the labels above
+        // the bars.
+        this._segmentTipDate.text = shortDateLabel(day.date);
+        this._segmentTipName.text = seg.name;
+        this._segmentTipName.style = `color: ${seg.color};`;
+        this._segmentTipValue.text = `: ${formatCompact(seg.value)} tokens`;
         this._positionAbove(this._segmentTooltip, widget);
     }
 
