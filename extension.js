@@ -100,8 +100,8 @@ class TokenIndicator extends PanelMenu.Button {
             style_class: 'av-segment-tooltip-date',
             xAlign: Clutter.ActorAlign.CENTER,
         });
-        this._segmentTipName = new St.Label({});
-        this._segmentTipValue = new St.Label({});
+        this._segmentTipName = new St.Label({xAlign: Clutter.ActorAlign.CENTER});
+        this._segmentTipValue = new St.Label({xAlign: Clutter.ActorAlign.CENTER});
         this._segmentTooltip.add_child(this._segmentTipDate);
         this._segmentTooltip.add_child(this._segmentTipName);
         this._segmentTooltip.add_child(this._segmentTipValue);
