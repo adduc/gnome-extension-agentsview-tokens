@@ -95,3 +95,8 @@ node --test tests/usage.test.mjs
 | `schemas/` | GSettings schema |
 | `scripts/test-nested.sh` | Nested-shell smoke test |
 | `tests/usage.test.mjs` | Node tests for `usage.js` |
+
+## AI assistance
+
+This extension was developed with AI assistance (an AI coding agent),
+with human review and manual testing in a nested GNOME Shell.
