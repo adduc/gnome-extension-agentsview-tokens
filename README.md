@@ -5,7 +5,7 @@ A GNOME Shell 51 extension that tracks token usage — as measured by
 top bar. Clicking the indicator opens a popup next to the icon with a stacked-bar graph of the
 past seven days. A refresh button in the popup header re-fetches on demand.
 
-![The popup: a stacked-bar graph of token usage by model over the past seven days](screenshot.png)
+![The AgentsView icon in the top bar with its popup open: a stacked-bar graph of token usage by model over the past seven days](screenshot.png)
 
 The closest installed parallel is the *Claude Code Usage Monitor* extension;
 this one follows its idioms (a `PanelMenu.Button` indicator placed with
