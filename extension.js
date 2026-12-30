@@ -83,10 +83,20 @@ class TokenIndicator extends PanelMenu.Button {
         Main.uiGroup.add_child(this._updatedTooltip);
         this._hoverCount = 0;
 
+        // Floating tooltip for individual chart segments, using
+        // the same Main.uiGroup overlay approach as the updated
+        // tooltip above: St has no tooltip support in this build.
+        this._segmentTooltip = new St.Label({
+            style_class: 'av-segment-tooltip',
+            visible: false,
+        });
+        Main.uiGroup.add_child(this._segmentTooltip);
+
         this.menu.connect('open-state-changed', (_menu, open) => {
             if (!open) {
                 this._hoverCount = 0;
                 this._updatedTooltip.hide();
+                this._segmentTooltip.hide();
                 return;
             }
             this._rebuild();
@@ -97,6 +107,7 @@ class TokenIndicator extends PanelMenu.Button {
     destroy() {
         this._hoverCount = 0;
         this._updatedTooltip?.destroy();
+        this._segmentTooltip?.destroy();
         super.destroy();
     }
 
@@ -110,21 +121,38 @@ class TokenIndicator extends PanelMenu.Button {
         const button = this._refreshButton;
         if (!button || !button.mapped)
             return;
-        const [bx, by] = button.get_transformed_position();
-        const box = button.get_allocation_box();
-        const tw = this._updatedTooltip.get_preferred_width(-1)[1];
-        const th = this._updatedTooltip.get_preferred_height(-1)[1];
-        let ty = by - th - 4;
+        this._positionAbove(this._updatedTooltip, button);
+    }
+
+    _showSegmentTooltip(widget, seg, day) {
+        if (!widget.mapped)
+            return;
+        this._segmentTooltip.text = _(
+            `${shortDateLabel(day.date)} — ${seg.name}: ${formatCount(seg.value)} tokens`);
+        this._positionAbove(this._segmentTooltip, widget);
+    }
+
+    _hideSegmentTooltip() {
+        this._segmentTooltip.hide();
+    }
+
+    // Center a floating tooltip above `actor` (below it when there
+    // is no room above). The tooltip was added to Main.uiGroup at
+    // enable time, before the popup existed, so the popup would
+    // paint over it; raise it above all siblings (Clutter here has
+    // no raise_top()).
+    _positionAbove(tooltip, actor) {
+        const [x, y] = actor.get_transformed_position();
+        const box = actor.get_allocation_box();
+        const tw = tooltip.get_preferred_width(-1)[1];
+        const th = tooltip.get_preferred_height(-1)[1];
+        let ty = y - th - 4;
         if (ty < 0)
-            ty = by + (box.y2 - box.y1) + 4;
-        this._updatedTooltip.set_position(
-            Math.round(bx + ((box.x2 - box.x1) - tw) / 2), Math.round(ty));
-        // The tooltip was added to Main.uiGroup at enable time, before
-        // the popup existed, so the popup would paint over it; raise
-        // it above all siblings (Clutter here has no raise_top()).
-        this._updatedTooltip.get_parent().set_child_above_sibling(
-            this._updatedTooltip, null);
-        this._updatedTooltip.show();
+            ty = y + (box.y2 - box.y1) + 4;
+        tooltip.set_position(
+            Math.round(x + ((box.x2 - box.x1) - tw) / 2), Math.round(ty));
+        tooltip.get_parent().set_child_above_sibling(tooltip, null);
+        tooltip.show();
     }
 
     _hideUpdatedTooltip() {
@@ -162,6 +190,7 @@ class TokenIndicator extends PanelMenu.Button {
         // overlay (see _showUpdatedTooltip) on hover.
         this._hoverCount = 0;
         this._updatedTooltip.hide();
+        this._segmentTooltip.hide();
         const header = new St.BoxLayout({style_class: 'av-popup-header'});
         header.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
@@ -250,6 +279,8 @@ class TokenIndicator extends PanelMenu.Button {
                 .map(model => ({...model, value: day.models?.find(m => m.name === model.name)?.value ?? 0}))
                 .filter(seg => seg.value > 0)
                 .map(seg => ({
+                    name: seg.name,
+                    value: seg.value,
                     color: seg.color,
                     height: Math.max(2, Math.round((seg.value / max) * PLOT_HEIGHT)),
                 }));
@@ -262,11 +293,21 @@ class TokenIndicator extends PanelMenu.Button {
                 plot.add_child(new St.Widget({width: BAR_WIDTH, height: slack}));
             }
             for (const seg of segments) {
-                plot.add_child(new St.Widget({
+                const widget = new St.Widget({
                     style: `background-color: ${seg.color};`,
                     width: BAR_WIDTH,
                     height: seg.height,
-                }));
+                    reactive: true,
+                });
+                widget.connect('enter-event', () => {
+                    this._showSegmentTooltip(widget, seg, day);
+                    return Clutter.EVENT_STOP;
+                });
+                widget.connect('leave-event', () => {
+                    this._hideSegmentTooltip();
+                    return Clutter.EVENT_STOP;
+                });
+                plot.add_child(widget);
             }
             if (day.total <= 0)
                 plot.add_child(new St.Widget({

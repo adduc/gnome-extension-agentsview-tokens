@@ -4,6 +4,8 @@ A GNOME Shell 51 extension that tracks token usage — as measured by
 [AgentsView](https://github.com/) (`agentsview report usage daily`) — in the
 top bar. Clicking the indicator opens a popup next to the icon with a stacked-bar graph of the
 past seven days. A refresh button in the popup header re-fetches on demand.
+Hovering over any portion of a bar shows a tooltip with that day's date,
+the model, and how many tokens that model used that day.
 
 ![The AgentsView icon in the top bar with its popup open: a stacked-bar graph of token usage by model over the past seven days](screenshot.png)
 

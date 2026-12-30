@@ -25,9 +25,10 @@
 .av-refresh-btn {
     padding: 2px 6px;
 }
-/* Floating overlay tooltip for the refresh button (added to
-   Main.uiGroup, not part of the header layout). */
-.av-updated-tooltip {
+/* Floating overlay tooltips (added to Main.uiGroup, not part of
+   the popup layout): the refresh button's updated time and the
+   per-segment chart tooltips. */
+.av-updated-tooltip, .av-segment-tooltip {
     background-color: rgba(0, 0, 0, 0.85);
     color: #fff;
     padding: 4px 8px;
