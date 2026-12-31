@@ -24,7 +24,6 @@ import {
     dateKey,
     formatCompact,
     formatCount,
-    formatCost,
     lastNDates,
     normalizeDaily,
     parseDailyReport,
@@ -115,7 +114,8 @@ class TokenIndicator extends PanelMenu.Button {
                 return;
             }
             this._rebuild();
-            this._extension._refresh();
+            if (this._settings.get_boolean('refresh-on-open'))
+                this._extension._refresh();
         });
     }
 
@@ -189,10 +189,7 @@ class TokenIndicator extends PanelMenu.Button {
                 : _('AgentsView Tokens: loading…');
             return;
         }
-        const cost = this._settings.get_boolean('show-cost')
-            ? ` (${formatCost(today.costMicrodollars)})`
-            : '';
-        this.tooltip_text = _(`Today: ${formatCount(today.total)} tokens${cost} — click for the last 7 days`);
+        this.tooltip_text = _(`Today: ${formatCount(today.total)} tokens — click for the last 7 days`);
     }
 
     _rebuild() {
@@ -404,9 +401,9 @@ export default class AgentsViewTokensExtension extends Extension {
         this._place();
 
         this._settings.connectObject(
+            'changed::auto-refresh', () => this._startTimer(),
             'changed::refresh-seconds', () => this._startTimer(),
             'changed::include-cache', () => this._onSettingsChanged(),
-            'changed::show-cost', () => this._onSettingsChanged(),
             'changed::panel-position', () => this._place(),
             'changed::panel-index', () => this._place(),
             this);
@@ -447,6 +444,8 @@ export default class AgentsViewTokensExtension extends Extension {
             GLib.source_remove(this._timer);
             this._timer = null;
         }
+        if (!this._settings.get_boolean('auto-refresh'))
+            return;
         const seconds = Math.max(15, this._settings.get_int('refresh-seconds'));
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
             this._refresh();

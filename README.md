@@ -22,8 +22,7 @@ menu.
 `outputTokens`, `cacheCreationTokens` and `cacheReadTokens`. The panel
 shows their sum (cache tokens included by default; the *Count cache
 tokens* preference switches to input + output only). The popup stacks all
-four components so the composition is visible, and shows the estimated
-cost per day when *Show cost* is on.
+four components so the composition is visible.
 
 ## Usage
 
@@ -37,8 +36,11 @@ restart/login, so the first time you will need to log out and back in
 (or test in a nested shell, below). After that, updates via `install.sh`
 and `gnome-extensions enable` take effect without a restart.
 
-Preferences: refresh interval (default 60 s), cache counting, cost display,
-panel position, and the `agentsview` command path.
+Preferences: auto-refresh (default on, every 60 s), refresh on popup open
+(default on — the alternative when auto-refresh is off), cache counting,
+panel position, and the `agentsview` command path. With auto-refresh off,
+the popup shows the last fetched data until it is opened (if refresh on
+open is on) or the refresh button is used.
 
 Each refresh runs one query:
 

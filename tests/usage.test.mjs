@@ -6,7 +6,6 @@ import {
     dayTotal,
     formatCompact,
     formatCount,
-    formatCost,
     lastNDates,
     modelTotal,
     normalizeDaily,
@@ -74,13 +73,12 @@ test('rankModels orders by 7-day total and assigns stable distinct colors', () =
     assert.deepEqual(rankModels([]), []);
 });
 
-test('normalizeDaily fills missing days with zeros and reads cost', () => {
+test('normalizeDaily fills missing days with zeros', () => {
     const dates = lastNDates(3, new Date(2026, 11, 28));
     const days = normalizeDaily([
-        {date: '2026-12-28', inputTokens: 5, outputTokens: 6, cacheCreationTokens: 0, cacheReadTokens: 0, totalCost: {microdollars: 13934000}},
+        {date: '2026-12-28', inputTokens: 5, outputTokens: 6, cacheCreationTokens: 0, cacheReadTokens: 0},
     ], dates);
     assert.deepEqual(days.map(d => d.total), [0, 0, 11]);
-    assert.equal(days[2].costMicrodollars, 13934000);
     assert.equal(days[0].present, false);
     assert.equal(days[2].present, true);
 });
@@ -98,10 +96,8 @@ test('formatCompact scales to K/M', () => {
     assert.equal(formatCompact(1000000), '1M');
 });
 
-test('formatCount and formatCost', () => {
+test('formatCount', () => {
     assert.equal(formatCount(59606001), '59,606,001');
-    assert.equal(formatCost(13934000), '$13.93');
-    assert.equal(formatCost(0), '$0.00');
 });
 
 test('date labels', () => {

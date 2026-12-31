@@ -28,17 +28,17 @@ export default class AgentsViewTokensPreferences extends ExtensionPreferences {
         settings.bind('include-cache', includeCache, 'active', Gio.SettingsBindFlags.DEFAULT);
         displayGroup.add(includeCache);
 
-        const showCost = new Adw.SwitchRow({
-            title: _('Show cost'),
-            subtitle: _('Show the estimated daily cost in the dialog and tooltip'),
-        });
-        settings.bind('show-cost', showCost, 'active', Gio.SettingsBindFlags.DEFAULT);
-        displayGroup.add(showCost);
-
         const refreshGroup = new Adw.PreferencesGroup({
             title: _('Refresh'),
         });
         page.add(refreshGroup);
+
+        const autoRefresh = new Adw.SwitchRow({
+            title: _('Auto-refresh'),
+            subtitle: _('Poll AgentsView in the background on a timer'),
+        });
+        settings.bind('auto-refresh', autoRefresh, 'active', Gio.SettingsBindFlags.DEFAULT);
+        refreshGroup.add(autoRefresh);
 
         const adjustment = new Gtk.Adjustment({
             lower: 15,
@@ -51,11 +51,22 @@ export default class AgentsViewTokensPreferences extends ExtensionPreferences {
             subtitle: _('Seconds between AgentsView polls'),
             adjustment,
         });
-        refreshRow.connect('value-changed', () => {
-            settings.set_int('refresh-seconds', Math.round(refreshRow.get_value()));
+        // The interval only matters while auto-refresh is on.
+        settings.bind('auto-refresh', refreshRow, 'sensitive', Gio.SettingsBindFlags.DEFAULT);
+        // AdwSpinRow has no 'value-changed' signal of its own; its
+        // value changes are reported by the underlying GtkAdjustment.
+        adjustment.connect('value-changed', () => {
+            settings.set_int('refresh-seconds', Math.round(adjustment.get_value()));
         });
         refreshRow.set_value(settings.get_int('refresh-seconds'));
         refreshGroup.add(refreshRow);
+
+        const refreshOnOpen = new Adw.SwitchRow({
+            title: _('Refresh on open'),
+            subtitle: _('Fetch fresh data when the popup is opened (the alternative to auto-refresh)'),
+        });
+        settings.bind('refresh-on-open', refreshOnOpen, 'active', Gio.SettingsBindFlags.DEFAULT);
+        refreshGroup.add(refreshOnOpen);
 
         const syncRow = new Adw.SwitchRow({
             title: _('Sync before refresh'),
@@ -83,13 +94,14 @@ export default class AgentsViewTokensPreferences extends ExtensionPreferences {
         });
         page.add(panelGroup);
 
+        // Gtk.StringList takes no array argument in GJS (passing one
+        // throws "No property 0 on GtkStringList"); build it empty
+        // and append each label.
+        const positionModel = new Gtk.StringList();
+        [_('Left'), _('Center'), _('Right')].forEach(label => positionModel.append(label));
         const positionRow = new Adw.ComboRow({
             title: _('Panel box'),
-            model: new Gtk.StringList([
-                _('Left'),
-                _('Center'),
-                _('Right'),
-            ]),
+            model: positionModel,
         });
         const positions = ['left', 'center', 'right'];
         positionRow.set_selected(positions.indexOf(settings.get_string('panel-position')));

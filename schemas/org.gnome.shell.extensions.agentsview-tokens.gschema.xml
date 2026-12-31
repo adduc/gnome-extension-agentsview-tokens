@@ -2,21 +2,26 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.agentsview-tokens"
           path="/org/gnome/shell/extensions/agentsview-tokens/">
+    <key name="auto-refresh" type="b">
+      <default>true</default>
+      <summary>Auto-refresh</summary>
+      <description>Poll AgentsView on a timer in the background. When off, data is only fetched when the popup is opened (if refresh on open is on) or with the refresh button.</description>
+    </key>
     <key name="refresh-seconds" type="i">
       <range min="15" max="3600"/>
       <default>60</default>
       <summary>Refresh interval</summary>
-      <description>How often, in seconds, to poll AgentsView for daily token usage.</description>
+      <description>How often, in seconds, to poll AgentsView for daily token usage when auto-refresh is on.</description>
+    </key>
+    <key name="refresh-on-open" type="b">
+      <default>true</default>
+      <summary>Refresh on open</summary>
+      <description>Fetch fresh data when the popup is opened. This is the alternative to auto-refresh when background polling is off.</description>
     </key>
     <key name="include-cache" type="b">
       <default>true</default>
       <summary>Count cache tokens</summary>
       <description>Include cache creation and cache read tokens in the daily total shown in the panel and the graph. When off, only input and output tokens count.</description>
-    </key>
-    <key name="show-cost" type="b">
-      <default>true</default>
-      <summary>Show cost in details</summary>
-      <description>Show the estimated daily cost in the usage dialog and panel tooltip.</description>
     </key>
     <key name="sync-on-refresh" type="b">
       <default>false</default>

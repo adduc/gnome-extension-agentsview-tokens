@@ -86,7 +86,6 @@ export function normalizeDaily(daily, dates, includeCache = true) {
             outputTokens: row.outputTokens ?? 0,
             cacheCreationTokens: row.cacheCreationTokens ?? 0,
             cacheReadTokens: row.cacheReadTokens ?? 0,
-            costMicrodollars: row.totalCost?.microdollars ?? 0,
             present: byDate.has(dateKey(date)),
             models: (Array.isArray(row.modelBreakdowns) ? row.modelBreakdowns : [])
                 .filter(mb => mb && typeof mb.modelName === 'string')
@@ -125,9 +124,4 @@ function trimOneDecimal(x) {
 /** Full form with thousands separators: 59,606,001. */
 export function formatCount(n) {
     return Math.round(n ?? 0).toLocaleString('en-US');
-}
-
-/** Microdollars to a dollar amount: $13.93. */
-export function formatCost(microdollars) {
-    return `$${((microdollars ?? 0) / 1_000_000).toFixed(2)}`;
 }
