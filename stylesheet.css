@@ -22,8 +22,22 @@
     font-size: 1.2em;
     font-weight: bold;
 }
-.av-refresh-btn {
+.av-header-btn {
     padding: 2px 6px;
+    border-radius: 6px;
+}
+/* Hover/pressed states: the :hover/:active rules cover builds where
+   St.Button reports them natively; the .av-header-btn-* rules are
+   the same states toggled from JS in extension.js. */
+.av-header-btn:hover, .av-header-btn.av-header-btn-hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+.av-header-btn:active, .av-header-btn.av-header-btn-active {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+.av-header-btn:hover .av-header-icon, .av-header-btn.av-header-btn-hover .av-header-icon,
+.av-header-btn:active .av-header-icon, .av-header-btn.av-header-btn-active .av-header-icon {
+    color: #fff;
 }
 /* Floating overlay tooltips (added to Main.uiGroup, not part of
    the popup layout): the refresh button's updated time and the

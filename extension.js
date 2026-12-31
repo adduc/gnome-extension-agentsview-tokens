@@ -200,41 +200,78 @@ class TokenIndicator extends PanelMenu.Button {
         const ext = this._extension;
         const days = ext._days;
 
-        // Title row: centered title with a refresh button at the
-        // upper right corner. St has no tooltip support in this
-        // build, so the last-updated time shows as a floating
-        // overlay (see _showUpdatedTooltip) on hover.
+        // Title row: centered title with a settings button at the
+        // upper left corner and a refresh button at the upper
+        // right. St has no tooltip support in this build, so the
+        // last-updated time shows as a floating overlay (see
+        // _showUpdatedTooltip) on hover.
         this._hoverCount = 0;
         this._updatedTooltip.hide();
         this._segmentTooltip.hide();
         const header = new St.BoxLayout({style_class: 'av-popup-header'});
+        // St.Button also has no icon-size control (neither the
+        // property nor the CSS reaches its internal icon), so use
+        // an explicit St.Icon child sized to match the 1.2em title.
+        // Hover/pressed states are driven from JS (style classes
+        // in stylesheet.css) rather than relying on St.Button's
+        // :hover/:active handling, which is unreliable in this
+        // build. Press/release handlers propagate so the button's
+        // own 'clicked' emission is unaffected.
+        const wireHeaderButton = (button, icon, {onEnter, onLeave} = {}) => {
+            for (const actor of [button, icon]) {
+                actor.connect('enter-event', () => {
+                    button.add_style_class_name('av-header-btn-hover');
+                    onEnter?.();
+                    return Clutter.EVENT_STOP;
+                });
+                actor.connect('leave-event', () => {
+                    button.remove_style_class_name('av-header-btn-hover');
+                    button.remove_style_class_name('av-header-btn-active');
+                    onLeave?.();
+                    return Clutter.EVENT_STOP;
+                });
+            }
+            button.connect('button-press-event', () => {
+                button.add_style_class_name('av-header-btn-active');
+                return Clutter.EVENT_PROPAGATE;
+            });
+            button.connect('button-release-event', () => {
+                button.remove_style_class_name('av-header-btn-active');
+                return Clutter.EVENT_PROPAGATE;
+            });
+        };
+        const settingsButton = new St.Button({style_class: 'av-header-btn'});
+        const settingsIcon = new St.Icon({
+            icon_name: 'preferences-system-symbolic',
+            icon_size: 18,
+            style_class: 'av-header-icon',
+        });
+        settingsButton.add_child(settingsIcon);
+        settingsButton.connect('clicked', () => {
+            this.menu.close();
+            this._extension.openPreferences();
+        });
+        wireHeaderButton(settingsButton, settingsIcon);
+        header.add_child(settingsButton);
         header.add_child(new St.Label({
             text: _('Token usage — last 7 days'),
             style_class: 'av-popup-title',
             xAlign: Clutter.ActorAlign.CENTER,
             x_expand: true,
         }));
-        // St.Button also has no icon-size control (neither the
-        // property nor the CSS reaches its internal icon), so use
-        // an explicit St.Icon child sized to match the 1.2em title.
-        const refreshButton = new St.Button({style_class: 'av-refresh-btn'});
+        const refreshButton = new St.Button({style_class: 'av-header-btn'});
         const refreshIcon = new St.Icon({
             icon_name: 'view-refresh-symbolic',
             icon_size: 18,
+            style_class: 'av-header-icon',
         });
         refreshButton.add_child(refreshIcon);
         refreshButton.connect('clicked', () => this._extension._refresh());
         this._refreshButton = refreshButton;
-        for (const actor of [refreshButton, refreshIcon]) {
-            actor.connect('enter-event', () => {
-                this._showUpdatedTooltip();
-                return Clutter.EVENT_STOP;
-            });
-            actor.connect('leave-event', () => {
-                this._hideUpdatedTooltip();
-                return Clutter.EVENT_STOP;
-            });
-        }
+        wireHeaderButton(refreshButton, refreshIcon, {
+            onEnter: () => this._showUpdatedTooltip(),
+            onLeave: () => this._hideUpdatedTooltip(),
+        });
         header.add_child(refreshButton);
         root.add_child(header);
 
